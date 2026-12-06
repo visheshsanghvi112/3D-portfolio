@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import setCharacter from "./utils/character";
 import setLighting from "./utils/lighting";
@@ -19,7 +19,6 @@ const Scene = () => {
   const sceneRef = useRef(new THREE.Scene());
   const { setLoading } = useLoading();
 
-  const [character, setChar] = useState<THREE.Object3D | null>(null);
   useEffect(() => {
     if (canvasDiv.current) {
       let rect = canvasDiv.current.getBoundingClientRect();
@@ -61,51 +60,66 @@ const Scene = () => {
         "(prefers-reduced-motion: reduce)"
       ).matches;
 
+      let isUnmounted = false;
+      let loadedCharacter: THREE.Object3D | null = null;
+      let rafId = 0;
+      let lightTimer: number | undefined;
+      let fallbackTimer: number | undefined;
+      let idleId: number | undefined;
+      let io: IntersectionObserver | undefined;
+
+      const onResize = () => {
+        if (loadedCharacter) {
+          handleResize(renderer, camera, canvasDiv, loadedCharacter);
+        }
+      };
+
       // Start loading function
       const startLoad = () => {
+        if (isUnmounted) return;
         loadCharacter().then((gltf) => {
-          if (gltf) {
+          if (gltf && !isUnmounted) {
             const animations = setAnimations(gltf);
             hoverDivRef.current && animations.hover(gltf, hoverDivRef.current);
             mixer = animations.mixer;
-            let character = gltf.scene;
-            setChar(character);
-            scene.add(character);
-            headBone = character.getObjectByName("spine006") || null;
-            screenLight = character.getObjectByName("screenlight") || null;
+            const charObj = gltf.scene;
+            loadedCharacter = charObj;
+            scene.add(charObj);
+            headBone = charObj.getObjectByName("spine006") || null;
+            screenLight = charObj.getObjectByName("screenlight") || null;
             progress.loaded().then(() => {
-              setTimeout(() => {
+              if (isUnmounted) return;
+              lightTimer = window.setTimeout(() => {
+                if (isUnmounted) return;
                 light.turnOnLights();
                 if (!prefersReducedMotion) {
                   animations.startIntro();
                 }
               }, 2500);
             });
-            window.addEventListener("resize", () =>
-              handleResize(renderer, camera, canvasDiv, character)
-            );
+            window.addEventListener("resize", onResize);
           }
         });
       };
 
       // Use IntersectionObserver to only load the model when the canvas is visible
-      if (canvasDiv.current && 'IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
+      if (canvasDiv.current && "IntersectionObserver" in window) {
+        io = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              if ('requestIdleCallback' in window) {
-                (window as any).requestIdleCallback(startLoad, { timeout: 1000 });
+              if ("requestIdleCallback" in window) {
+                idleId = (window as any).requestIdleCallback(startLoad, { timeout: 1000 });
               } else {
-                setTimeout(startLoad, 500);
+                fallbackTimer = window.setTimeout(startLoad, 500);
               }
-              io.disconnect();
+              io?.disconnect();
             }
           });
         });
         io.observe(canvasDiv.current);
       } else {
         // Fallback: load after a short delay
-        setTimeout(startLoad, 500);
+        fallbackTimer = window.setTimeout(startLoad, 500);
       }
 
       let mouse = { x: 0, y: 0 },
@@ -114,33 +128,39 @@ const Scene = () => {
       const onMouseMove = (event: MouseEvent) => {
         handleMouseMove(event, (x, y) => (mouse = { x, y }));
       };
+      const onTouchMove = (e: TouchEvent) => {
+        handleTouchMove(e, (x, y) => (mouse = { x, y }));
+      };
+
       let debounce: number | undefined;
+      let activeTouchTarget: HTMLElement | null = null;
       const onTouchStart = (event: TouchEvent) => {
         const element = event.target as HTMLElement;
-        debounce = setTimeout(() => {
-          element?.addEventListener("touchmove", (e: TouchEvent) =>
-            handleTouchMove(e, (x, y) => (mouse = { x, y }))
-          );
+        activeTouchTarget = element;
+        if (debounce !== undefined) window.clearTimeout(debounce);
+        debounce = window.setTimeout(() => {
+          element?.addEventListener("touchmove", onTouchMove, { passive: true });
         }, 200);
       };
 
       const onTouchEnd = () => {
+        activeTouchTarget?.removeEventListener("touchmove", onTouchMove);
+        activeTouchTarget = null;
         handleTouchEnd((x, y, interpolationX, interpolationY) => {
           mouse = { x, y };
           interpolation = { x: interpolationX, y: interpolationY };
         });
       };
 
-      document.addEventListener("mousemove", (event) => {
-        onMouseMove(event);
-      });
+      document.addEventListener("mousemove", onMouseMove, { passive: true });
       const landingDiv = document.getElementById("landingDiv");
       if (landingDiv) {
-        landingDiv.addEventListener("touchstart", onTouchStart);
+        landingDiv.addEventListener("touchstart", onTouchStart, { passive: true });
         landingDiv.addEventListener("touchend", onTouchEnd);
       }
       const animate = () => {
-        requestAnimationFrame(animate);
+        if (isUnmounted) return;
+        rafId = requestAnimationFrame(animate);
         if (headBone) {
           handleHeadRotation(
             headBone,
@@ -158,21 +178,28 @@ const Scene = () => {
         }
         renderer.render(scene, camera);
       };
-      animate();
+      rafId = requestAnimationFrame(animate);
       return () => {
-        clearTimeout(debounce);
-        scene.clear();
-        renderer.dispose();
-        window.removeEventListener("resize", () =>
-          handleResize(renderer, camera, canvasDiv, character!)
-        );
-        if (canvasDiv.current) {
-          canvasDiv.current.removeChild(renderer.domElement);
+        isUnmounted = true;
+        cancelAnimationFrame(rafId);
+        io?.disconnect();
+        if (idleId !== undefined && "cancelIdleCallback" in window) {
+          (window as any).cancelIdleCallback(idleId);
         }
+        if (lightTimer !== undefined) window.clearTimeout(lightTimer);
+        if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
+        if (debounce !== undefined) window.clearTimeout(debounce);
+        activeTouchTarget?.removeEventListener("touchmove", onTouchMove);
+        window.removeEventListener("resize", onResize);
+        document.removeEventListener("mousemove", onMouseMove);
         if (landingDiv) {
-          document.removeEventListener("mousemove", onMouseMove);
           landingDiv.removeEventListener("touchstart", onTouchStart);
           landingDiv.removeEventListener("touchend", onTouchEnd);
+        }
+        scene.clear();
+        renderer.dispose();
+        if (canvasDiv.current && renderer.domElement.parentNode === canvasDiv.current) {
+          canvasDiv.current.removeChild(renderer.domElement);
         }
       };
     }

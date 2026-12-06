@@ -374,7 +374,7 @@ const Projects = () => {
                     <span className="pc-tech-label">Built with</span>
                     <div className="pc-pills">
                       {toolsList.slice(0, 4).map((t, idx) => (
-                        <span key={t} className="pc-pill" style={{'--delay': `${idx * 0.1}s`} as React.CSSProperties}>
+                        <span key={`${t}-${idx}`} className="pc-pill" style={{'--delay': `${idx * 0.1}s`} as React.CSSProperties}>
                           {t}
                         </span>
                       ))}

@@ -128,27 +128,50 @@ const TechStack = () => {
   const [isActive, setIsActive] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = 0;
+    const timers: Array<() => void> = [];
+
+    const checkScroll = () => {
+      const workEl = document.getElementById("work");
+      if (!workEl) return;
       const scrollY = window.scrollY || document.documentElement.scrollTop;
-      const threshold = document
-        .getElementById("work")!
-        .getBoundingClientRect().top;
+      const threshold = workEl.getBoundingClientRect().top;
       setIsActive(scrollY > threshold);
     };
-    document.querySelectorAll(".header a").forEach((elem) => {
-      const element = elem as HTMLAnchorElement;
-      element.addEventListener("click", () => {
-        const interval = setInterval(() => {
-          handleScroll();
-        }, 10);
-        setTimeout(() => {
-          clearInterval(interval);
-        }, 1000);
+
+    const handleScroll = () => {
+      if (rafId === 0) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          checkScroll();
+        });
+      }
+    };
+
+    const onHeaderLinkClick = () => {
+      const interval = window.setInterval(checkScroll, 16);
+      const timeout = window.setTimeout(() => {
+        window.clearInterval(interval);
+      }, 1000);
+      timers.push(() => {
+        window.clearInterval(interval);
+        window.clearTimeout(timeout);
       });
+    };
+
+    const headerLinks = document.querySelectorAll(".header a");
+    headerLinks.forEach((elem) => {
+      elem.addEventListener("click", onHeaderLinkClick);
     });
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
     return () => {
+      if (rafId !== 0) cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", handleScroll);
+      headerLinks.forEach((elem) => {
+        elem.removeEventListener("click", onHeaderLinkClick);
+      });
+      timers.forEach((clear) => clear());
     };
   }, []);
   const materials = useMemo(() => {
@@ -165,6 +188,10 @@ const TechStack = () => {
         })
     );
   }, []);
+
+  const sphereMaterials = useMemo(() => {
+    return spheres.map((_, i) => materials[i % materials.length]);
+  }, [materials]);
 
   return (
     <div className="techstack">
@@ -193,7 +220,7 @@ const TechStack = () => {
             <SphereGeo
               key={i}
               {...props}
-              material={materials[Math.floor(Math.random() * materials.length)]}
+              material={sphereMaterials[i]}
               isActive={isActive}
             />
           ))}

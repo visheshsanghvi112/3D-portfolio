@@ -59,9 +59,11 @@ const setCharacter = (
             // Monitor scale is handled by GsapScroll.ts animations
 
             dracoLoader.dispose();
+            URL.revokeObjectURL(blobUrl);
           },
           undefined,
           (error) => {
+            URL.revokeObjectURL(blobUrl);
             console.error("Error loading GLTF model:", error);
             reject(error);
           }
