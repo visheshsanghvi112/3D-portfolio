@@ -107,8 +107,8 @@ const Scene = () => {
         io = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              if ("requestIdleCallback" in window) {
-                idleId = (window as any).requestIdleCallback(startLoad, { timeout: 1000 });
+              if (typeof window.requestIdleCallback === "function") {
+                idleId = window.requestIdleCallback(startLoad, { timeout: 1000 });
               } else {
                 fallbackTimer = window.setTimeout(startLoad, 500);
               }
