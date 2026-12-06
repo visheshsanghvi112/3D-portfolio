@@ -1,111 +1,100 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { MdArrowOutward, MdArrowBack, MdFilterList, MdSearch, MdGridView, MdViewAgenda } from "react-icons/md";
 import { allProjects } from "../data/projects";
 import "./styles/Projects.css";
 
+const CATEGORIES = ["All", ...new Set(allProjects.map((p) => p.category))];
+
+const CATEGORY_COUNTS = allProjects.reduce<Record<string, number>>((acc, project) => {
+  acc[project.category] = (acc[project.category] ?? 0) + 1;
+  return acc;
+}, {});
+
 const Projects = () => {
   const gridRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const showBackToTopRef = useRef(false);
+  const tiltRafMapRef = useRef(new WeakMap<HTMLElement, number>());
+
   const [filter, setFilter] = useState("All");
   const [isLoaded, setIsLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "masonry">("masonry");
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
-  // Get unique categories
-  const categories = ["All", ...new Set(allProjects.map(p => p.category))];
-  
-  // Filter and search projects
-  const filteredProjects = allProjects.filter(p => {
-    const matchesCategory = filter === "All" || p.category === filter;
-    const matchesSearch = searchQuery === "" || 
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.tools.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const filteredProjects = useMemo(() => {
+    const query = deferredSearchQuery.trim().toLowerCase();
+    return allProjects.filter((p) => {
+      const matchesCategory = filter === "All" || p.category === filter;
+      const matchesSearch =
+        query === "" ||
+        p.title.toLowerCase().includes(query) ||
+        p.description.toLowerCase().includes(query) ||
+        p.tools.toLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [filter, deferredSearchQuery]);
 
-  // Handle scroll progress
+  const updateScrollUI = useCallback(() => {
+    const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = totalHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / totalHeight)) : 0;
+
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = `scaleX(${progress})`;
+    }
+
+    const shouldShow = window.scrollY > 500;
+    if (shouldShow !== showBackToTopRef.current) {
+      showBackToTopRef.current = shouldShow;
+      setShowBackToTop(shouldShow);
+    }
+  }, []);
+
+  // Handle scroll progress via rAF + ref (avoids React re-renders on scroll)
   useEffect(() => {
+    let rafId = 0;
+
     const handleScroll = () => {
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = (window.scrollY / totalHeight) * 100;
-      setScrollProgress(progress);
-      setShowBackToTop(window.scrollY > 500);
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          updateScrollUI();
+        });
+      }
     };
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    updateScrollUI();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [updateScrollUI]);
 
   // Scroll to top function
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Unlock page scroll on mount and restore home settings only on unmount
   useEffect(() => {
-    // The home page GSAP ScrollSmoother sets body overflow:hidden as inline style
-    // Force scroll back on this page - AGGRESSIVE FIX
-    const forceScroll = () => {
-      console.log("🔧 Forcing scroll on projects page...");
-      document.body.style.overflow = "auto";
-      document.body.style.overflowX = "hidden";
-      document.body.style.height = "auto";
-      document.body.style.maxHeight = "none";
-      document.documentElement.style.overflow = "auto";
-      document.documentElement.style.overflowX = "hidden";
-      document.documentElement.style.height = "auto";
-      console.log("✅ Body overflow:", window.getComputedStyle(document.body).overflow);
-      console.log("✅ Body height:", window.getComputedStyle(document.body).height);
-      console.log("✅ Document scroll height:", document.documentElement.scrollHeight);
-      console.log("✅ Window inner height:", window.innerHeight);
-    };
+    document.body.style.overflow = "auto";
+    document.body.style.overflowX = "clip";
+    document.body.style.height = "auto";
+    document.body.style.maxHeight = "none";
+    document.documentElement.style.overflow = "auto";
+    document.documentElement.style.overflowX = "clip";
+    document.documentElement.style.height = "auto";
 
-    forceScroll();
-    // Run multiple times to ensure it sticks
-    setTimeout(forceScroll, 50);
-    setTimeout(forceScroll, 100);
-    setTimeout(forceScroll, 200);
-    setTimeout(forceScroll, 500);
-    
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "auto" });
 
-    // Add loaded class after a brief delay for entrance animation
-    setTimeout(() => setIsLoaded(true), 100);
-
-    const cards = gridRef.current?.querySelectorAll(".pc");
-    if (!cards) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            const index = Array.from(cards).indexOf(e.target as Element);
-            setTimeout(() => {
-              (e.target as HTMLElement).classList.add("pc--in");
-            }, index * 120);
-            io.unobserve(e.target);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: "50px" }
-    );
-
-    cards.forEach((c) => {
-      const rect = c.getBoundingClientRect();
-      if (rect.top < window.innerHeight) {
-        // Already in viewport — stagger immediately with better timing
-        const index = Array.from(cards).indexOf(c);
-        setTimeout(() => (c as HTMLElement).classList.add("pc--in"), index * 120);
-      } else {
-        io.observe(c);
-      }
-    });
+    const loadTimer = window.setTimeout(() => setIsLoaded(true), 60);
 
     return () => {
-      io.disconnect();
-      // Restore body overflow when navigating back to home
-      console.log("🔄 Restoring home page scroll settings...");
+      window.clearTimeout(loadTimer);
       document.body.style.overflow = "hidden";
       document.body.style.height = "";
       document.body.style.maxHeight = "";
@@ -113,27 +102,88 @@ const Projects = () => {
       document.documentElement.style.overflowX = "";
       document.documentElement.style.height = "";
     };
-  }, [filteredProjects]);
+  }, []);
 
-  // 3D Tilt effect on cards
+  // Reveal cards as they enter the viewport without blocking or delaying far-down cards
+  useEffect(() => {
+    updateScrollUI();
+    const cards = gridRef.current?.querySelectorAll<HTMLElement>(".pc");
+    if (!cards || cards.length === 0) return;
+
+    const revealTimers: number[] = [];
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        let batchIndex = 0;
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const target = entry.target as HTMLElement;
+            const delay = Math.min(batchIndex * 45, 180);
+            batchIndex += 1;
+
+            const timerId = window.setTimeout(() => {
+              target.classList.add("pc--in");
+            }, delay);
+            revealTimers.push(timerId);
+            io.unobserve(target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "80px 0px" }
+    );
+
+    cards.forEach((card) => {
+      if (!card.classList.contains("pc--in")) {
+        io.observe(card);
+      }
+    });
+
+    return () => {
+      io.disconnect();
+      revealTimers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [filteredProjects, updateScrollUI]);
+
+  // 3D Tilt effect on cards — rAF-throttled to prevent layout thrashing
   const handleCardMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const card = e.currentTarget;
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    
-    const rotateX = (y - centerY) / 15;
-    const rotateY = (centerX - x) / 15;
-    
-    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
-    card.style.zIndex = "10";
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+
+    const pendingRaf = tiltRafMapRef.current.get(card);
+    if (pendingRaf) {
+      window.cancelAnimationFrame(pendingRaf);
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      tiltRafMapRef.current.delete(card);
+      if (!card.isConnected) return;
+      const rect = card.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+
+      const rotateX = (y - centerY) / 15;
+      const rotateY = (centerX - x) / 15;
+
+      card.style.transition = "border-color 0.3s ease, box-shadow 0.3s ease";
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+      card.style.zIndex = "10";
+    });
+
+    tiltRafMapRef.current.set(card, rafId);
   };
 
   const handleCardMouseLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const card = e.currentTarget;
+    const pendingRaf = tiltRafMapRef.current.get(card);
+    if (pendingRaf) {
+      window.cancelAnimationFrame(pendingRaf);
+      tiltRafMapRef.current.delete(card);
+    }
+    card.style.transition = "";
     card.style.transform = "";
     card.style.zIndex = "";
   };
@@ -141,7 +191,7 @@ const Projects = () => {
   return (
     <div className={`pp ${isLoaded ? 'pp--loaded' : ''}`}>
       {/* Scroll Progress Bar */}
-      <div className="pp-scroll-progress" style={{ width: `${scrollProgress}%` }}></div>
+      <div className="pp-scroll-progress" ref={progressBarRef}></div>
 
       {/* Animated background */}
       <div className="pp-bg">
@@ -164,7 +214,7 @@ const Projects = () => {
               onChange={(e) => setFilter(e.target.value)}
               className="pp-filter-select"
             >
-              {categories.map(cat => (
+              {CATEGORIES.map(cat => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
             </select>
@@ -190,7 +240,7 @@ const Projects = () => {
             <span className="pp-stat-label">Projects</span>
           </div>
           <div className="pp-stat">
-            <span className="pp-stat-number">{categories.length - 1}</span>
+            <span className="pp-stat-number">{CATEGORIES.length - 1}</span>
             <span className="pp-stat-label">Categories</span>
           </div>
           <div className="pp-stat">
@@ -212,7 +262,8 @@ const Projects = () => {
             className="pp-search-input"
           />
           {searchQuery && (
-            <button 
+            <button
+              type="button"
               onClick={() => setSearchQuery("")}
               className="pp-search-clear"
             >
@@ -223,6 +274,7 @@ const Projects = () => {
         
         <div className="pp-view-toggle">
           <button
+            type="button"
             onClick={() => setViewMode("grid")}
             className={`pp-view-btn ${viewMode === "grid" ? "pp-view-btn--active" : ""}`}
             title="Grid View"
@@ -230,6 +282,7 @@ const Projects = () => {
             <MdGridView />
           </button>
           <button
+            type="button"
             onClick={() => setViewMode("masonry")}
             className={`pp-view-btn ${viewMode === "masonry" ? "pp-view-btn--active" : ""}`}
             title="Masonry View"
@@ -241,15 +294,16 @@ const Projects = () => {
 
       {/* Filter Pills */}
       <div className="pp-filters">
-        {categories.map((cat) => (
+        {CATEGORIES.map((cat) => (
           <button
+            type="button"
             key={cat}
             onClick={() => setFilter(cat)}
             className={`pp-filter-pill ${filter === cat ? 'pp-filter-pill--active' : ''}`}
           >
             {cat}
             <span className="pp-filter-count">
-              {cat === "All" ? allProjects.length : allProjects.filter(p => p.category === cat).length}
+              {cat === "All" ? allProjects.length : (CATEGORY_COUNTS[cat] ?? 0)}
             </span>
           </button>
         ))}
@@ -268,9 +322,10 @@ const Projects = () => {
         {filteredProjects.length > 0 ? (
           filteredProjects.map((p, i) => {
             const num = String(i + 1).padStart(2, "0");
+            const toolsList = p.tools.split(", ");
             return (
               <a
-                key={`${p.title}-${i}`}
+                key={p.link}
                 href={p.link}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -304,7 +359,7 @@ const Projects = () => {
                   <img
                     src={p.image}
                     alt={p.title}
-                    loading="lazy"
+                    loading={i < 3 ? "eager" : "lazy"}
                     decoding="async"
                   />
                 </div>
@@ -318,14 +373,14 @@ const Projects = () => {
                   <div className="pc-tech">
                     <span className="pc-tech-label">Built with</span>
                     <div className="pc-pills">
-                      {p.tools.split(", ").slice(0, 4).map((t, idx) => (
+                      {toolsList.slice(0, 4).map((t, idx) => (
                         <span key={t} className="pc-pill" style={{'--delay': `${idx * 0.1}s`} as React.CSSProperties}>
                           {t}
                         </span>
                       ))}
-                      {p.tools.split(", ").length > 4 && (
+                      {toolsList.length > 4 && (
                         <span className="pc-pill pc-pill--more">
-                          +{p.tools.split(", ").length - 4}
+                          +{toolsList.length - 4}
                         </span>
                       )}
                     </div>
@@ -344,7 +399,8 @@ const Projects = () => {
             <p className="pp-empty-text">
               Try adjusting your search or filter to find what you're looking for.
             </p>
-            <button 
+            <button
+              type="button"
               onClick={() => {
                 setSearchQuery("");
                 setFilter("All");
@@ -359,6 +415,7 @@ const Projects = () => {
 
       {/* Back to Top Button */}
       <button
+        type="button"
         onClick={scrollToTop}
         className={`pp-back-to-top ${showBackToTop ? 'pp-back-to-top--visible' : ''}`}
         aria-label="Back to top"
