@@ -1,4 +1,4 @@
-import { lazy, PropsWithChildren, Suspense, useEffect, useState } from "react";
+import { lazy, PropsWithChildren, Suspense, useEffect, useRef, useState } from "react";
 import About from "./About";
 import Career from "./Career";
 import Contact from "./Contact";
@@ -16,6 +16,8 @@ const MainContainer = ({ children }: PropsWithChildren) => {
   const [isDesktopView, setIsDesktopView] = useState<boolean>(
     window.innerWidth > 1024
   );
+  const [shouldLoadTechStack, setShouldLoadTechStack] = useState(false);
+  const techStackPlaceholderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const resizeHandler = () => {
@@ -28,6 +30,28 @@ const MainContainer = ({ children }: PropsWithChildren) => {
       window.removeEventListener("resize", resizeHandler);
     };
   }, [isDesktopView]);
+
+  useEffect(() => {
+    if (!isDesktopView || shouldLoadTechStack) return;
+    const el = techStackPlaceholderRef.current;
+    if (!el || typeof IntersectionObserver !== "function") {
+      setShouldLoadTechStack(true);
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadTechStack(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(el);
+
+    return () => io.disconnect();
+  }, [isDesktopView, shouldLoadTechStack]);
 
   return (
     <div className="container-main">
@@ -44,9 +68,21 @@ const MainContainer = ({ children }: PropsWithChildren) => {
             <Career />
             <Work />
             {isDesktopView && (
-              <Suspense fallback={<div>Loading....</div>}>
-                <TechStack />
-              </Suspense>
+              shouldLoadTechStack ? (
+                <Suspense
+                  fallback={
+                    <div className="techstack">
+                      <h2> My Techstack</h2>
+                    </div>
+                  }
+                >
+                  <TechStack />
+                </Suspense>
+              ) : (
+                <div className="techstack" ref={techStackPlaceholderRef}>
+                  <h2> My Techstack</h2>
+                </div>
+              )
             )}
             <Contact />
           </div>

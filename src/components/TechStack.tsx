@@ -125,7 +125,36 @@ function Pointer({ vec = new THREE.Vector3(), isActive }: PointerProps) {
 }
 
 const TechStack = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isActive, setIsActive] = useState(false);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(() => !document.hidden);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    let io: IntersectionObserver | undefined;
+    if (container && typeof IntersectionObserver === "function") {
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            setIsInView(entry.isIntersecting);
+          });
+        },
+        { rootMargin: "150px 0px" }
+      );
+      io.observe(container);
+    }
+
+    const onVisibilityChange = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
@@ -193,11 +222,14 @@ const TechStack = () => {
     return spheres.map((_, i) => materials[i % materials.length]);
   }, [materials]);
 
+  const isRenderingActive = isInView && isTabVisible;
+
   return (
-    <div className="techstack">
+    <div className="techstack" ref={containerRef}>
       <h2> My Techstack</h2>
 
       <Canvas
+        frameloop={isRenderingActive ? "always" : "demand"}
         shadows
         gl={{ alpha: true, stencil: false, depth: false, antialias: false }}
         camera={{ position: [0, 0, 20], fov: 32.5, near: 1, far: 100 }}

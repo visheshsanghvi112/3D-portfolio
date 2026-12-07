@@ -46,23 +46,29 @@ export function setCharTimeline(
       invalidateOnRefresh: true,
     },
   });
-  let screenLight: any, monitor: any;
-  character?.children.forEach((object: any) => {
+  let screenLight: THREE.Mesh | undefined;
+  let monitor: THREE.Mesh | undefined;
+  character?.children.forEach((object: THREE.Object3D) => {
     if (object.name === "Plane004") {
-      object.children.forEach((child: any) => {
-        child.material.transparent = true;
-        child.material.opacity = 0;
-        if (child.material.name === "Material.018") {
+      object.children.forEach((child: THREE.Object3D) => {
+        if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) {
+          return;
+        }
+        const mat = child.material as THREE.MeshStandardMaterial;
+        mat.transparent = true;
+        mat.opacity = 0;
+        if (mat.name === "Material.018") {
           monitor = child;
-          child.material.color.set("#FFFFFF");
+          mat.color?.set("#FFFFFF");
         }
       });
     }
-    if (object.name === "screenlight") {
-      object.material.transparent = true;
-      object.material.opacity = 0;
-      object.material.emissive.set("#B0F5EA");
-      screenLightTimeline = gsap.timeline({ repeat: -1, repeatRefresh: true }).to(object.material, {
+    if (object.name === "screenlight" && object instanceof THREE.Mesh && !Array.isArray(object.material)) {
+      const mat = object.material as THREE.MeshStandardMaterial;
+      mat.transparent = true;
+      mat.opacity = 0;
+      mat.emissive?.set("#B0F5EA");
+      screenLightTimeline = gsap.timeline({ repeat: -1, repeatRefresh: true }).to(mat, {
         emissiveIntensity: () => intensity * 8,
         duration: () => Math.random() * 0.6,
         delay: () => Math.random() * 0.1,
@@ -70,7 +76,7 @@ export function setCharTimeline(
       screenLight = object;
     }
   });
-  let neckBone = character?.getObjectByName("spine005");
+  const neckBone = character?.getObjectByName("spine005");
   if (window.innerWidth > 1024) {
     if (character) {
       tl1

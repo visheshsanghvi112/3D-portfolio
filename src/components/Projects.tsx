@@ -213,6 +213,7 @@ const Projects = () => {
               value={filter} 
               onChange={(e) => setFilter(e.target.value)}
               className="pp-filter-select"
+              aria-label="Filter projects by category"
             >
               {CATEGORIES.map(cat => (
                 <option key={cat} value={cat}>{cat}</option>
@@ -266,6 +267,7 @@ const Projects = () => {
               type="button"
               onClick={() => setSearchQuery("")}
               className="pp-search-clear"
+              aria-label="Clear search"
             >
               ✕
             </button>
@@ -278,6 +280,7 @@ const Projects = () => {
             onClick={() => setViewMode("grid")}
             className={`pp-view-btn ${viewMode === "grid" ? "pp-view-btn--active" : ""}`}
             title="Grid View"
+            aria-label="Grid view"
           >
             <MdGridView />
           </button>
@@ -286,6 +289,7 @@ const Projects = () => {
             onClick={() => setViewMode("masonry")}
             className={`pp-view-btn ${viewMode === "masonry" ? "pp-view-btn--active" : ""}`}
             title="Masonry View"
+            aria-label="Masonry view"
           >
             <MdViewAgenda />
           </button>

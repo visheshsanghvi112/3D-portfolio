@@ -78,6 +78,7 @@ const SocialIcons = () => {
             href="https://github.com/visheshsanghvi112"
             target="_blank"
             rel="noreferrer"
+            aria-label="GitHub"
           >
             <FaGithub />
           </a>
@@ -87,6 +88,7 @@ const SocialIcons = () => {
             href="https://linkedin.com/in/vishesh-sanghvi-96b16a237/"
             target="_blank"
             rel="noreferrer"
+            aria-label="LinkedIn"
           >
             <FaLinkedinIn />
           </a>
@@ -96,6 +98,7 @@ const SocialIcons = () => {
             href="https://www.instagram.com/visheshsanghvi.in/"
             target="_blank"
             rel="noreferrer"
+            aria-label="Instagram"
           >
             <FaInstagram />
           </a>
