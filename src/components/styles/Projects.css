@@ -49,6 +49,23 @@ html:has(.pp) {
   scrollbar-color: rgba(94, 234, 212, 0.28) #0a0e17;
 }
 
+html:has(.pp)::-webkit-scrollbar {
+  width: 6px;
+}
+
+html:has(.pp)::-webkit-scrollbar-track {
+  background: #0a0e17;
+}
+
+html:has(.pp)::-webkit-scrollbar-thumb {
+  background: rgba(94, 234, 212, 0.28);
+  border-radius: 999px;
+}
+
+html:has(.pp)::-webkit-scrollbar-thumb:hover {
+  background: rgba(94, 234, 212, 0.52);
+}
+
 /* ─── Animated Background ────────────────────────────────────────────── */
 .pp-bg {
   position: fixed;
@@ -341,8 +358,9 @@ html:has(.pp) {
   transform: translateY(-2px);
 }
 
-.pp-filter-pill--active {
-  background: rgba(94, 234, 212, 0.1);
+.pp-filter-pill--active,
+.pp-filter-pill--active:hover {
+  background: rgba(94, 234, 212, 0.12);
   border-color: var(--accentColor);
   color: var(--accentColor);
 }
@@ -493,8 +511,9 @@ html:has(.pp) {
   color: #aaa;
 }
 
-.pp-view-btn--active {
-  background: rgba(94, 234, 212, 0.1);
+.pp-view-btn--active,
+.pp-view-btn--active:hover {
+  background: rgba(94, 234, 212, 0.12);
   color: var(--accentColor);
 }
 
@@ -537,6 +556,10 @@ html:has(.pp) {
 }
 
 /* Masonry view mode - balanced subtle stagger */
+.pp-grid--stagger {
+  align-items: start;
+}
+
 .pp-grid--stagger .pc:nth-child(3n+2) { 
   margin-top: 28px; 
 }

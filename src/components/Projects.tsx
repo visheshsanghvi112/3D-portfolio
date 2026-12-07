@@ -25,6 +25,7 @@ const Projects = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const showBackToTopRef = useRef(false);
   const tiltRafMapRef = useRef(new WeakMap<HTMLElement, number>());
+  const canHoverRef = useRef<boolean | null>(null);
 
   const [filter, setFilter] = useState("All");
   const [isLoaded, setIsLoaded] = useState(false);
@@ -174,8 +175,13 @@ const Projects = () => {
     };
   }, [filteredProjects, updateScrollUI]);
 
-  // 3D Tilt effect on cards — rAF-throttled to prevent layout thrashing
+  // 3D Tilt effect on cards — rAF-throttled & skipped on touch devices
   const handleCardMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (canHoverRef.current === null) {
+      canHoverRef.current = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    }
+    if (!canHoverRef.current) return;
+
     const card = e.currentTarget;
     const clientX = e.clientX;
     const clientY = e.clientY;
