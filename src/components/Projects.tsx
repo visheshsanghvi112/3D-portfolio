@@ -1,5 +1,14 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { MdArrowOutward, MdArrowBack, MdFilterList, MdSearch, MdGridView, MdViewAgenda } from "react-icons/md";
+import {
+  MdArrowOutward,
+  MdArrowBack,
+  MdFilterList,
+  MdSearch,
+  MdSearchOff,
+  MdGridView,
+  MdViewAgenda,
+  MdKeyboardArrowUp,
+} from "react-icons/md";
 import { allProjects } from "../data/projects";
 import "./styles/Projects.css";
 
@@ -13,6 +22,7 @@ const CATEGORY_COUNTS = allProjects.reduce<Record<string, number>>((acc, project
 const Projects = () => {
   const gridRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const showBackToTopRef = useRef(false);
   const tiltRafMapRef = useRef(new WeakMap<HTMLElement, number>());
 
@@ -31,7 +41,9 @@ const Projects = () => {
         query === "" ||
         p.title.toLowerCase().includes(query) ||
         p.description.toLowerCase().includes(query) ||
-        p.tools.toLowerCase().includes(query);
+        p.tools.toLowerCase().includes(query) ||
+        p.category.toLowerCase().includes(query) ||
+        (p.type?.toLowerCase().includes(query) ?? false);
       return matchesCategory && matchesSearch;
     });
   }, [filter, deferredSearchQuery]);
@@ -78,6 +90,24 @@ const Projects = () => {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // Keyboard shortcut: "/" to focus search, "Escape" to clear/blur
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "Escape" && document.activeElement === searchInputRef.current) {
+        if (searchQuery) {
+          setSearchQuery("");
+        } else {
+          searchInputRef.current?.blur();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [searchQuery]);
 
   // Unlock page scroll on mount and restore home settings only on unmount
   useEffect(() => {
@@ -169,7 +199,9 @@ const Projects = () => {
       const rotateY = (centerX - x) / 15;
 
       card.style.transition = "border-color 0.3s ease, box-shadow 0.3s ease";
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.015)`;
+      card.style.setProperty("--mouse-x", `${x}px`);
+      card.style.setProperty("--mouse-y", `${y}px`);
       card.style.zIndex = "10";
     });
 
@@ -256,13 +288,15 @@ const Projects = () => {
         <div className="pp-search">
           <MdSearch className="pp-search-icon" />
           <input
+            ref={searchInputRef}
             type="text"
-            placeholder="Search projects, tech stack..."
+            placeholder="Search projects, tech stack, domain..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pp-search-input"
+            aria-label="Search projects"
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
@@ -271,6 +305,8 @@ const Projects = () => {
             >
               ✕
             </button>
+          ) : (
+            <kbd className="pp-search-kbd" aria-hidden="true">/</kbd>
           )}
         </div>
         
@@ -322,7 +358,10 @@ const Projects = () => {
       )}
 
       {/* Grid — Enhanced masonry layout */}
-      <div className={`pp-grid pp-grid--${viewMode}`} ref={gridRef}>
+      <div
+        className={`pp-grid pp-grid--${viewMode}${viewMode === "masonry" && filteredProjects.length >= 4 ? " pp-grid--stagger" : ""}`}
+        ref={gridRef}
+      >
         {filteredProjects.length > 0 ? (
           filteredProjects.map((p, i) => {
             const num = String(i + 1).padStart(2, "0");
@@ -333,18 +372,16 @@ const Projects = () => {
                 href={p.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pc"
+                className={`pc${p.featured ? " pc--featured" : ""}`}
                 data-cursor="disable"
                 onMouseMove={handleCardMouseMove}
                 onMouseLeave={handleCardMouseLeave}
               >
-                {/* Floating number badge */}
-                <div className="pc-badge">{num}</div>
-
                 {/* Card header */}
                 <div className="pc-header">
                   <div className="pc-meta">
                     <span className="pc-cat">{p.category}</span>
+                    {p.featured && <span className="pc-featured-tag">Featured</span>}
                     {p.year && <span className="pc-year">{p.year}</span>}
                   </div>
                   <div className="pc-arrow">
@@ -354,6 +391,7 @@ const Projects = () => {
 
                 {/* Screenshot with overlay */}
                 <div className="pc-img-wrap">
+                  <div className="pc-badge">{num}</div>
                   <div className="pc-img-overlay">
                     <div className="pc-img-overlay-content">
                       <span>View Project</span>
@@ -370,7 +408,10 @@ const Projects = () => {
 
                 {/* Card content */}
                 <div className="pc-content">
-                  <h2 className="pc-title">{p.title}</h2>
+                  <div className="pc-title-wrap">
+                    <h2 className="pc-title">{p.title}</h2>
+                    {p.type && <span className="pc-type">{p.type}</span>}
+                  </div>
                   <p className="pc-desc">{p.description}</p>
                   
                   {/* Tech stack with enhanced styling */}
@@ -398,7 +439,9 @@ const Projects = () => {
           })
         ) : (
           <div className="pp-empty">
-            <div className="pp-empty-icon">🔍</div>
+            <div className="pp-empty-icon">
+              <MdSearchOff />
+            </div>
             <h3 className="pp-empty-title">No projects found</h3>
             <p className="pp-empty-text">
               Try adjusting your search or filter to find what you're looking for.
@@ -424,7 +467,7 @@ const Projects = () => {
         className={`pp-back-to-top ${showBackToTop ? 'pp-back-to-top--visible' : ''}`}
         aria-label="Back to top"
       >
-        ↑
+        <MdKeyboardArrowUp />
       </button>
 
       {/* Enhanced footer */}
@@ -435,7 +478,7 @@ const Projects = () => {
               <MdArrowBack /> Back to home
             </a>
             <p className="pp-footer-text">
-              Crafted with ❤️ by Vishesh Sanghvi
+              Designed &amp; Built by Vishesh Sanghvi
             </p>
           </div>
           <div className="pp-footer-right">
