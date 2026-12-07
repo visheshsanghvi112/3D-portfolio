@@ -217,13 +217,14 @@
 .landing-info h2 {
   margin: 0;
   margin-top: -10px;
-  margin-left: 10px;
+  margin-left: 0;
   font-family: "Geist", sans-serif;
   font-weight: 600;
   font-size: 26px;
   line-height: 34px;
   position: relative;
   display: flex;
+  justify-content: center;
   flex-wrap: nowrap;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -232,22 +233,26 @@
 .landing-h2-info-1 {
   position: absolute;
   top: 0;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 h2.landing-info-h2 {
   color: #14b8a6;
   font-size: 34px;
-  width: 120%;
+  width: 100%;
   margin: 0;
   font-family: "Geist", sans-serif;
   font-weight: 600;
   position: relative;
-  margin-left: -5px;
+  margin-left: 0;
 }
 
 .landing-h2-2 {
   position: absolute;
   top: 0;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .landing-info-h2::after {
@@ -351,6 +356,22 @@ h2.landing-info-h2 {
     transform: translate(0%, -50%);
     right: auto;
     left: 66%;
+  }
+
+  .landing-info h2 {
+    justify-content: flex-start;
+    margin-left: 10px;
+  }
+
+  h2.landing-info-h2 {
+    width: 120%;
+    margin-left: -5px;
+  }
+
+  .landing-h2-info-1,
+  .landing-h2-2 {
+    left: 0;
+    transform: none;
   }
 }
 

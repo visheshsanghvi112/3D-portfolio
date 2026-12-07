@@ -25,6 +25,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 50px;
 }
 
@@ -356,6 +358,11 @@
   .carousel-number h3  { font-size: 44px; }
   .carousel-content    { gap: 40px; }
   .carousel-info       { flex: 0 0 320px; }
+  .carousel-arrow-left  { left: -54px; }
+  .carousel-arrow-right { right: -54px; }
+}
+
+@media only screen and (max-width: 1080px) {
   .carousel-arrow-left  { left: 10px; }
   .carousel-arrow-right { right: 10px; }
 }
@@ -379,6 +386,7 @@
     width: 40px;
     height: 40px;
     font-size: 18px;
+    background: rgba(10, 14, 23, 0.78);
   }
 
   .carousel-arrow-left  { left: 10px; }
@@ -402,6 +410,7 @@
 }
 
 @media only screen and (max-width: 600px) {
+  .work-header h2 { font-size: 34px; }
   .carousel-info { gap: 16px; }
   .carousel-number h3 { font-size: 28px; }
   .work-image-frame img { height: 180px; }

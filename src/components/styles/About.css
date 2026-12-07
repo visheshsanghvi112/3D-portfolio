@@ -13,6 +13,7 @@
   padding: 40px 20px;
   padding-bottom: 0;
   width: 100%;
+  box-sizing: border-box;
   max-width: calc(100% - 15px);
 }
 .about-me h3 {

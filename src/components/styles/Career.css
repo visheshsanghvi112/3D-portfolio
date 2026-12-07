@@ -53,16 +53,20 @@
 
 .career-info-in {
   display: flex;
-  width: 40%;
+  width: 44%;
   justify-content: space-between;
-  gap: 50px;
+  align-items: flex-start;
+  gap: 24px;
 }
 
 .career-info h3 {
-  font-size: 48px;
-  margin: 0;
+  font-size: clamp(20px, 1.65vw, 28px);
+  margin: 4px 0 0;
   font-weight: 500;
-  line-height: 45px;
+  line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .career-info h4 {
@@ -150,8 +154,7 @@
 
   .career-info h4 {
     font-size: 22px;
-    line-height: 24px;
-    width: 180px;
+    line-height: 26px;
   }
 
   .career-info h5 {
@@ -159,7 +162,7 @@
   }
 
   .career-info h3 {
-    font-size: 40px;
+    font-size: 20px;
   }
 
   .career-info-box p {
@@ -168,7 +171,7 @@
 
   .career-info-in {
     width: 45%;
-    gap: 20px;
+    gap: 16px;
   }
 
   .career-info-box p {
@@ -221,11 +224,15 @@
   }
 
   .career-info-in {
-    gap: 0px;
+    flex-direction: column;
+    gap: 6px;
   }
 
   .career-info h3 {
-    font-size: 33px;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    text-align: left;
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .career-info-in,
