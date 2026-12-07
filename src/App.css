@@ -3,9 +3,8 @@
 }
 .title,
 .para {
-  font-kerning: none;
-  -webkit-text-rendering: optimizeSpeed;
-  text-rendering: optimizeSpeed;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
   -webkit-transform: translateZ(0);
   transform: translateZ(0);
 }

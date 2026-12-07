@@ -39,6 +39,17 @@
   font-size: 15px;
   letter-spacing: 1px;
   font-weight: 500;
+  background: none;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.navbar-connect:hover,
+.navbar-connect--copied {
+  color: var(--accentColor);
 }
 .navbar-title {
   font-weight: 700;

@@ -396,3 +396,45 @@ h2.landing-info-h2 {
     font-size: 75px;
   }
 }
+
+.landing-scroll-cue {
+  display: none;
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.landing-scroll-cue--hidden {
+  opacity: 0;
+}
+
+.landing-scroll-line {
+  display: block;
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(to bottom, var(--accentColor), transparent);
+  animation: scrollCuePulse 2s ease-in-out infinite;
+}
+
+@keyframes scrollCuePulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scaleY(0.75);
+    transform-origin: top;
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+}
+
+@media screen and (min-width: 1025px) {
+  .landing-scroll-cue {
+    display: flex;
+  }
+}

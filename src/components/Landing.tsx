@@ -1,7 +1,18 @@
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, useEffect, useState } from "react";
 import "./styles/Landing.css";
 
 const Landing = ({ children }: PropsWithChildren) => {
+  const [hasScrolled, setHasScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setHasScrolled(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <>
       <div className="landing-section" id="landingDiv">
@@ -24,6 +35,12 @@ const Landing = ({ children }: PropsWithChildren) => {
               <div className="landing-h2-info">Designer</div>
               <div className="landing-h2-info-1">Developer</div>
             </h2>
+          </div>
+          <div
+            className={`landing-scroll-cue ${hasScrolled ? "landing-scroll-cue--hidden" : ""}`}
+            aria-hidden="true"
+          >
+            <span className="landing-scroll-line" />
           </div>
         </div>
         {children}
