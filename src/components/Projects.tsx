@@ -21,6 +21,7 @@ const CATEGORY_COUNTS = allProjects.reduce<Record<string, number>>((acc, project
 
 const Projects = () => {
   const gridRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const showBackToTopRef = useRef(false);
@@ -91,6 +92,13 @@ const Projects = () => {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // Keep active category pill scrolled into view on mobile
+  useEffect(() => {
+    if (window.innerWidth > 600) return;
+    const activePill = filtersRef.current?.querySelector<HTMLElement>(".pp-filter-pill--active");
+    activePill?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [filter]);
 
   // Keyboard shortcut: "/" to focus search, "Escape" to clear/blur
   useEffect(() => {
@@ -339,7 +347,7 @@ const Projects = () => {
       </div>
 
       {/* Filter Pills */}
-      <div className="pp-filters">
+      <div className="pp-filters" ref={filtersRef}>
         {CATEGORIES.map((cat) => (
           <button
             type="button"
