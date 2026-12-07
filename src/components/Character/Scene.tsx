@@ -217,7 +217,7 @@ const Scene = () => {
             syncRenderLoop();
           });
         },
-        { rootMargin: "150px 0px" }
+        { threshold: 0, rootMargin: "-2px 0px" }
       );
       visibilityIo.observe(canvasEl);
     }

@@ -192,6 +192,7 @@ const TechStack = () => {
     headerLinks.forEach((elem) => {
       elem.addEventListener("click", onHeaderLinkClick);
     });
+    checkScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
